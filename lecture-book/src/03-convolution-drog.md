@@ -1,8 +1,7 @@
-# Convolution and the DroG kernel
+# Implementing the Derivative of Gaussian (DroG) through convolution 
 
-A finite difference responds to noise as well as to edges. The
-**derivative of Gaussian** (DroG) smooths the image with a Gaussian while
-it takes the derivative, so small variations are suppressed.
+The **derivative of Gaussian** (DroG) filter applies gaussian smoothing to the image while it takes the derivative.
+Doing so, small variations are suppressed, which is a desirable property for edge detection.
 
 For a Gaussian with standard deviation \\(\\sigma\\),
 
@@ -12,102 +11,79 @@ k_x=-\\frac{x}{\\sigma^2}\\,g(x,y),\\qquad
 k_y=-\\frac{y}{\\sigma^2}\\,g(x,y).
 \\]
 
-The two kernels are separable. \\(k_x\\) takes the derivative along \\(x\\)
-and smooths along \\(y\\); \\(k_y\\) does the opposite.
-
-```rust
-let exp_coefficient = -(x_square + y_square) / (2.0 * std_dev_square);
-
-x_kernel.set(x, y, -(x_f / std_dev_square) * f32::exp(exp_coefficient));
-y_kernel.set(x, y, -(y_f / std_dev_square) * f32::exp(exp_coefficient));
-```
-
-The coordinates are centered before use. The size is assumed to be odd,
-so `x_f` and `y_f` range from `-(size / 2)` to `size / 2`. They are
-computed as `i32` and then converted to `f32`, because they can be
-negative. The function returns a tuple,
-`(Matrix<f32>, Matrix<f32>)`, with one kernel per direction.
-
-For `kernel(7, 1.0)`, which the Canny example uses, the middle row of
-`x_kernel` is:
-
-| x | -3 | -2 | -1 | 0 | 1 | 2 | 3 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `x_kernel` | 0.033 | 0.271 | 0.607 | 0 | -0.607 | -0.271 | -0.033 |
-
-The weights change sign at the center, like the `-1, 0, 1` of a central
-difference.
+Note that the two kernels are separable: \\(k_x\\) takes the derivative along \\(x\\) and smooths along \\(y\\); \\(k_y\\) does the opposite.
 
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-[`kernel` in `src/drog.rs`][drog] builds both kernels (L3–24), with the
-coordinates centered on L11–12 and the weights set on L19–20.
-[`sobel`][sobel] in `src/sobel.rs` is the earlier gradient in this
-repository: it uses the three-tap central differences `[−1, 0, 1]`
-without smoothing, and returns a `Matrix<u8>`.
+[`kernel` in `src/drog.rs`][drog] builds both kernels (L3–24).
+[`sobel`][sobel] in `src/sobel.rs` implements a simpler gradient estimation filter: it uses the three-tap central differences `[−1, 0, 1]` without smoothing.
 
 [drog]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/drog.rs#L3-L24
 [sobel]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/sobel.rs#L17-L38
 
 </details>
 
-## `conv2d`: keeping the direct convolution cheap
+## `conv2d`: a straightforward convolution implementation
 
-`conv2d` is a direct convolution: each output pixel sums the kernel
+`conv2d` is function that implements direct convolution: each output pixel sums the kernel 
 weights against the pixels under the kernel. For a \\(K \times K\\)
 kernel on a \\(W \times H\\) image that is \\(K^2\\) multiply–adds per
-pixel, and the Canny example calls the function twice, once per
-direction. Everything that does not depend on the pixel position is
-done once, before the loops:
+pixel. The Canny example calls the function twice, once per
+direction. 
 
 ```rust
-let mut convolved_image = Matrix::new(vec![0f32; image.values().len()], image.width(), image.height());
+pub fn conv2d(image: &Matrix<f32>, kernel: &Matrix<f32>) -> Matrix<f32>{
+    let mut convolved_image = Matrix::new(vec![0f32; image.values().len()], image.width(), image.height());
 
-let flipped_kernel = kernel.flipped();
+    let flipped_kernel = kernel.flipped();
 
-let half_width = flipped_kernel.width() as i32 / 2;
-let half_height = flipped_kernel.height() as i32 / 2;
+    let half_width = flipped_kernel.width() as i32 / 2;
+    let half_height = flipped_kernel.height() as i32 / 2;
+
+    for ix in 0..image.width() {
+        for iy in 0..image.height() {
+            let mut convolved_value = 0.0f32;
+
+            for kx in 0..flipped_kernel.width() {
+                for ky in 0..flipped_kernel.height() {
+                    let k = flipped_kernel.get(kx, ky);
+
+                    let px = ix as i32 + kx as i32 - half_width;
+                    let py = iy as i32 + ky as i32 - half_height;
+
+                    if px < 0 || px >= image.width() as i32 ||
+                        py < 0 || py >= image.height() as i32 {
+                            continue;
+                        }
+                    let p = image.get(px as usize, py as usize);
+
+                    convolved_value += k * p;
+                }
+            }
+
+            convolved_image.set(ix, iy, convolved_value);
+        }
+    }
+
+    convolved_image
 ```
 
-The kernel is flipped once per call and the half sizes are computed
+Everything that does not depend on the pixel position is
+done once, before the loops: the kernel is flipped once per call and the half sizes are computed
 once: the flip touches \\(K^2 = 49\\) elements, negligible next to the
 \\(W \times H\\) pixel loop, and the body of the inner loops is two
 integer additions for the position, the border check, a kernel read,
 a pixel read, and one multiply–add.
 
-The output is a single `Vec` allocated at full size before the loops,
-and `Matrix::new` receives it by value, so nothing is copied on the
-way in; each pixel is accumulated in a local `convolved_value` and
-written once, and no allocation happens inside the loops.
-
-The image is borrowed as `&Matrix<f32>`, and the border is handled
-inside the loop by skipping positions that fall outside (next
-section), so the function never materializes a padded copy of the
-image and its extra memory is exactly one output matrix.
-
-Everything is `f32`: a single-precision float is half the size of an
-`f64`, so the image, the kernels and the responses take half the
-memory and half the bandwidth to read, and for pixels normalized to
-\\([0, 1]\\) the precision is more than enough.
-
-`Matrix<T>` is generic with a `Copy` bound, so `get` and `set` are
-compiled for `Matrix<f32>` into plain indexing, with no vtable on the
-way (see [the previous chapter](02-matrix.md)).
-
-The kernels are separable, and `conv2d` does not exploit it. \\(k_x\\)
-is a derivative along \\(x\\) times a smoothing profile along \\(y\\),
-so each response could be computed with a horizontal pass followed by
-a vertical pass: \\(2K\\) multiply–adds per pixel instead of \\(K^2\\),
-\\(3.5\\times\\) fewer for \\(K = 7\\).
-
+However, as said before, the kernels are separable, but `conv2d` does not exploit it.
 On the 960 × 1280 test image, the two direct convolutions perform
 about 120 million multiply–adds; two 1-D passes would perform about 34
 million.
 
 The direct version keeps one loop nest that works for any kernel and
 needs no intermediate matrix between the passes, so the code stays
-simple at the price of arithmetic that the CPU performs quickly.
+simple at the price of arithmetic.
 
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
@@ -122,69 +98,21 @@ kernels and calls `conv2d` once per direction.
 
 </details>
 
-## `conv2d`: signed positions
-
-`conv2d` computes the sum of the kernel weights times the pixels around
-each position. For a kernel position `kx`, it reads the pixel at
-`ix + kx - half_width`, which can fall outside the image:
-
-```rust
-let px = ix as i32 + kx as i32 - half_width;
-let py = iy as i32 + ky as i32 - half_height;
-
-if px < 0 || px >= image.width() as i32 ||
-   py < 0 || py >= image.height() as i32 {
-    continue;
-}
-let p = image.get(px as usize, py as usize);
-```
-
-Image sizes and indices are `usize`, which cannot be negative, so the
-positions are computed as `i32`, checked, and converted back to `usize`
-only after the check: a subtracted offset that went below zero on a
-`usize` would panic when overflow checks are enabled (the default in
-debug builds) and wrap around to a huge value when they are disabled.
-
-Every change of type is marked with `as`, so the places where a
-negative value is possible are visible in the code, and a kernel
-position outside the image contributes nothing.
-
-`conv2d` calls `kernel.flipped()` before the loop (L6). With the flipped
-kernel, the operation is a convolution in the mathematical sense. Since the
-DroG kernels change sign at the center, the flip decides the sign of the
-response: a bright-to-dark step along `x` gives an `x` response of about
-`-2.28` with the flip and `+2.28` without it. The gradient magnitude is the
-same in both cases.
-
-<details class="impl-ref" open>
-<summary>Implementation reference</summary>
-
-[`conv2d` in `src/conv.rs` L3–36][conv]. The kernel is flipped on L6, the
-half sizes are computed on L8–9, and the positions are checked on L19–26.
-
-[conv]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/conv.rs#L3-L36
-
-</details>
-
 ## DroG through `conv2d` in the pipeline
 
 The Canny example ties the two parts together. `drog::kernel` builds the
-pair of kernels, the tuple is unpacked with a pattern (see
-[the previous chapter](02-matrix.md)), and `conv2d` applies each kernel
+pair of kernels, the tuple is unpacked and `conv2d` applies each kernel
 to the normalized image:
 
 ```rust
-println!("Applying DroG...");
 let (x_drog_kernel, y_drog_kernel) = drog::kernel(7, 1.0);
-
 let x_drog_response = conv2d(&normalized_image, &x_drog_kernel);
 let y_drog_response = conv2d(&normalized_image, &y_drog_kernel);
 ```
 
 Each call returns a `Matrix<f32>` of the same size as the input: the
 response of one kernel at every pixel. The two responses are the
-components of the gradient vector, and the next chapter combines them
-into a `Matrix<Edge>`.
+components of the gradient vector.
 
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
@@ -203,14 +131,9 @@ As stated in the introduction, the two DroG kernels are separable.
 Applying two 1-D kernels separately may enhance performance as it requires less multiplications per pixel, so it's worth a shot to benchmark some variants of the same method:
 
 The variants are `two_calls`, the baseline pipeline's version with one
-direct `conv2d` call per kernel, and `fused`, one loop over the image
-that applies both kernels, so each input pixel is read once instead of
-twice.
-
-`separable` computes each response as a horizontal plus a vertical 1-D
-pass over the profiles of the separable kernels, and `separable_fused`
-shares the four 1-D passes between the two responses: one row sweep
-builds both intermediates, one column sweep builds both responses.
+direct `conv2d` call per kernel, and `separable`, that computes each response as a horizontal plus a vertical 1-D
+pass over the profiles of the separable kernels. 
+The `fused` versions have one loop over the image that applies both kernels, so each input pixel is read only once instead of twice.
 
 The benchmark runs with `cargo bench` (relying on the *criterion* crate) on the 960 × 1280
 test image with `kernel(7, 1.0)`, and reports the median of ten
@@ -229,11 +152,6 @@ Separability reduces the arithmetic to \\(28/98 = 2/7\\) of the direct
 version and the clock confirms it: \\(3.5\times\\) fewer multiply–adds
 become a \\(4.0\times\\) shorter run.
 
-Until these numbers existed, the direct version stayed in the
-pipeline for the reasons of the previous section: one loop nest that
-works for any kernel, no intermediate matrices, and a convolution that
-was still a small fraction of the whole pipeline.
-
 The measurement tips the balance: the next section documents the
 switch to `separable_fused` and the regression tests that keep the
 responses identical.
@@ -241,26 +159,20 @@ responses identical.
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-The three variants are in `src/conv/variants.rs`, a public module of
-[`conv2d` in `src/conv.rs` L3–36][conv-bench]: `conv2d_fused`,
-`profiles`, `conv2d_separable` and `conv2d_separable_fused`.
+The `separable_fused` variants is in [`src/conv/variants.rs`][variants] along other variants.
 
 `src/conv/tests.rs` checks each variant against `conv2d` on a random
 image, borders included: the fused version accumulates in the same
 order and matches to within \\(10^{-6}\\), the separable ones reorder
 the sum and match to within \\(10^{-4}\\).
 
-`benches/conv.rs` drives the four measurements through criterion,
-declared with `harness = false` in `Cargo.toml`.
+`benches/conv.rs` drives the four measurements.
 
-The variants, the tests and the benchmark were added after commit
-90b47fe, so they have no pinned links.
-
-[conv-bench]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/conv.rs#L3-L36
-
+[conv-bench]: https://github.com/aegroto/rust_for_multimedia_2026/blob/master/src/conv.rs#L3-L36
+[variants]: https://github.com/aegroto/rust_for_multimedia_2026/blob/master/src/conv/variants.rs#L149
 </details>
 
-## The pipeline switches to `separable_fused`
+## Switching the main code path to `separable_fused`
 
 The sections above described the pipeline as it was: two direct
 `conv2d` calls, kept simple, and then measured. The measurement
@@ -282,27 +194,9 @@ builds the two 7-tap profiles directly — `variants::profiles(7, 1.0)`
 returns them as a pair of `Vec<f32>` — and the 1-D passes apply the
 outer product implicitly.
 
-A regression test verifies at the source that
-`derivative[i] * smoothing[j]` equals `x_kernel.get(i, j)` — and
-the symmetric product `y_kernel` — to within \\(10^{-6}\\), for
-several sizes and deviations.
-
-The single call computes both responses: the row sweep convolves
-every row with both profiles and builds the intermediates `a` and
-`b`, and the column sweep convolves the columns of `a` with the
-smoothing profile and the columns of `b` with the derivative
-profile.
-
-Each input pixel is read once, and the 28 multiply–adds per pixel
-are shared between the two directions instead of paid twice.
-
-The price is two `f32` planes alive during the call — just under
-10 MB on the 960 × 1280 image, memory the direct version never
-allocated.
-
-And the loop is specific to separable kernels: `conv2d` stays in
-the library — `sobel` still uses it — for any kernel that does not
-factor.
+The single call computes both responses. The price is two `f32` planes alive during the call;
+just under 10 MB on the 960 × 1280 image, memory the direct version never allocated.
+However, the time speedup is worth the extra memory in practical use cases.
 
 The border rule is unchanged, so the outputs match pixel by pixel,
 and the regression tests guarantee it: they run the old pipeline
@@ -310,18 +204,10 @@ and the regression tests guarantee it: they run the old pipeline
 plus `conv2d_separable_fused`) on the same random image, borders
 included, across several kernel sizes and deviations.
 
-Because the separable passes reorder the sum, the match is to
-within \\(10^{-4}\\) — a difference no downstream stage can see.
-
-Run the example before and after the switch and the outputs agree:
-the final edge images — suppressed, thresholded, linked — are
-identical pixel by pixel, and the intermediate response images differ
-only where a reordered sum lands on a quantization boundary of the
-`u8` PNG save: a handful of pixels out of 1.2 million, each by one
-gray level.
-
-`drog_response_to_edge` and everything after it receive the same
-values as before.
+A regression test verifies at the source that
+`derivative[i] * smoothing[j]` equals `x_kernel.get(i, j)` — and
+the symmetric product `y_kernel` — to within \\(10^{-6}\\), a difference 
+small enough to ensure no visible variations in the output.
 
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
@@ -338,10 +224,6 @@ The regression tests are in `src/conv/tests.rs`:
 compares the old and the new pipeline across several sizes and
 deviations, on top of `separable_fused_matches_two_calls` from the
 previous section.
-
-The switch and the new tests were added after commit c63bdf8, so they
-have no pinned links.
-
 </details>
 
 Next: [The gradient: `Edge` and non-maximum suppression](04-edge-nonmax.md).
