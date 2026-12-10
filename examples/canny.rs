@@ -1,8 +1,7 @@
-use image::{GrayImage, save_buffer};
+use image::GrayImage;
 use itertools::Itertools;
 use rust_for_multimedia_2023::{
-    conv::conv2d,
-    drog,
+    conv::variants,
     helpers::{denormalize_image_matrix, normalize_image_matrix},
     matrix::Matrix, edge::{Edge, ThresholdedEdge}, nonmax_suppression::perform_nonmax_suppression, hysteresis_thresholding::perform_hysteresis_thresholding, edge_linking::perform_edge_linking,
 };
@@ -30,10 +29,10 @@ fn main() {
     let normalized_image = normalize_image_matrix(&image_matrix);
 
     println!("Applying DroG...");
-    let (x_drog_kernel, y_drog_kernel) = drog::kernel(7, 1.0);
+    let (derivative, smoothing) = variants::profiles(7, 1.0);
 
-    let x_drog_response = conv2d(&normalized_image, &x_drog_kernel);
-    let y_drog_response = conv2d(&normalized_image, &y_drog_kernel);
+    let (x_drog_response, y_drog_response) =
+        variants::conv2d_separable_fused(&normalized_image, &derivative, &smoothing);
 
     save_normalized_image("output/x_drog_response.png", x_drog_response.clone());
     save_normalized_image("output/y_drog_response.png", y_drog_response.clone());

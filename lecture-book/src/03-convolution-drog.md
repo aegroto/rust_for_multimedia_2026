@@ -229,11 +229,13 @@ Fusion saves about a tenth of the time with the arithmetic unchanged:
 its gain is bandwidth, the input read once instead of twice.
 Separability reduces the arithmetic to \\(28/98 = 2/7\\) of the direct
 version and the clock confirms it: \\(3.5\times\\) fewer multiply–adds
-become a \\(4.0\times\\) shorter run. The direct version remains in the
-pipeline for the reasons of the previous section: one loop nest that
-works for any kernel, no intermediate matrices, and a convolution that
-is still a small fraction of the time the whole Canny pipeline takes on
-this image.
+become a \\(4.0\times\\) shorter run. Until these numbers existed, the
+direct version stayed in the pipeline for the reasons of the previous
+section: one loop nest that works for any kernel, no intermediate
+matrices, and a convolution that was still a small fraction of the
+whole pipeline. The measurement tips the balance: the next section
+documents the switch to `separable_fused` and the regression tests
+that keep the responses identical.
 
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
@@ -253,6 +255,79 @@ The variants, the tests and the benchmark were added after commit
 90b47fe, so they have no pinned links.
 
 [conv-bench]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/conv.rs#L3-L36
+
+</details>
+
+## The pipeline switches to `separable_fused`
+
+The sections above described the pipeline as it was: two direct
+`conv2d` calls, kept simple, and then measured. The measurement
+decides. `separable_fused` computes the same responses in less than a
+quarter of the time, \\(4.4\times\\) on the benchmark image, so the
+Canny example now calls it instead of `conv2d`:
+
+```rust
+println!("Applying DroG...");
+let (derivative, smoothing) = variants::profiles(7, 1.0);
+
+let (x_drog_response, y_drog_response) =
+    variants::conv2d_separable_fused(&normalized_image, &derivative, &smoothing);
+```
+
+- **Profiles instead of kernels.** `drog::kernel` built two
+  \\(7\times7\\) matrices, each the outer product of a derivative and
+  a smoothing profile. The pipeline now builds the two 7-tap profiles
+  directly — `variants::profiles(7, 1.0)` returns them as a pair of
+  `Vec<f32>` — and the 1-D passes apply the outer product implicitly.
+  The substitution is checked at the source: a regression test
+  verifies that `derivative[i] * smoothing[j]` equals
+  `x_kernel.get(i, j)` — and the symmetric product `y_kernel` — to
+  within \\(10^{-6}\\), for several sizes and deviations.
+- **One call, both responses.** The row sweep convolves every row
+  with both profiles and builds the intermediates `a` and `b`; the
+  column sweep convolves the columns of `a` with the smoothing
+  profile and the columns of `b` with the derivative profile. Each
+  input pixel is read once, and the 28 multiply–adds per pixel are
+  shared between the two directions instead of paid twice.
+- **The price.** The intermediates are two `f32` planes alive during
+  the call — just under 10 MB on the 960 × 1280 image — memory the
+  direct version never allocated. And the loop is specific to
+  separable kernels: `conv2d` stays in the library — `sobel` still
+  uses it — for any kernel that does not factor.
+- **Identical responses, guaranteed by tests.** The border rule is
+  unchanged, so the outputs match pixel by pixel. The regression
+  tests run the old pipeline (`drog::kernel` plus two `conv2d`
+  calls) and the new one (`profiles` plus `conv2d_separable_fused`)
+  on the same random image, borders included, across several kernel
+  sizes and deviations: the separable passes reorder the sum, so the
+  match is to within \\(10^{-4}\\) — a difference no downstream stage
+  can see.
+
+Run the example before and after the switch and the outputs agree:
+the final edge images — suppressed, thresholded, linked — are
+identical pixel by pixel, and the intermediate response images differ
+only where a reordered sum lands on a quantization boundary of the
+`u8` PNG save: a handful of pixels out of 1.2 million, each by one
+gray level. `drog_response_to_edge` and everything after it receive
+the same values as before.
+
+<details class="impl-ref" open>
+<summary>Implementation reference</summary>
+
+- The switch is in `main` in `examples/canny.rs`: the imports of
+  `conv::conv2d` and `drog` became `conv::variants`, and the two
+  `conv2d` calls became the `profiles` + `conv2d_separable_fused`
+  pair shown above. The responses still feed `drog_response_to_edge`
+  unchanged.
+- The regression tests are in `src/conv/tests.rs`:
+  `profiles_outer_product_matches_drog_kernel` pins the profiles to
+  `drog::kernel`, and `separable_fused_pipeline_matches_two_calls`
+  compares the old and the new pipeline across several sizes and
+  deviations, on top of `separable_fused_matches_two_calls` from the
+  previous section.
+
+The switch and the new tests were added after commit c63bdf8, so they
+have no pinned links.
 
 </details>
 

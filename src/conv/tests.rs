@@ -71,3 +71,35 @@ fn separable_fused_matches_two_calls() {
     assert!(max_abs_diff(&expected_x, &x) < 1e-4);
     assert!(max_abs_diff(&expected_y, &y) < 1e-4);
 }
+
+#[test]
+fn profiles_outer_product_matches_drog_kernel() {
+    for (size, std_dev) in [(3usize, 0.5f32), (7, 1.0), (11, 1.5)] {
+        let (x_kernel, y_kernel) = drog::kernel(size, std_dev);
+        let (derivative, smoothing) = variants::profiles(size, std_dev);
+
+        for i in 0..size {
+            for j in 0..size {
+                assert!((x_kernel.get(i, j) - derivative[i] * smoothing[j]).abs() < 1e-6);
+                assert!((y_kernel.get(i, j) - smoothing[i] * derivative[j]).abs() < 1e-6);
+            }
+        }
+    }
+}
+
+#[test]
+fn separable_fused_pipeline_matches_two_calls() {
+    for (size, std_dev) in [(3usize, 0.5f32), (5, 0.8), (7, 1.0), (9, 1.4)] {
+        let image = test_image();
+        let (x_kernel, y_kernel) = drog::kernel(size, std_dev);
+        let (derivative, smoothing) = variants::profiles(size, std_dev);
+
+        let expected_x = conv2d(&image, &x_kernel);
+        let expected_y = conv2d(&image, &y_kernel);
+
+        let (x, y) = variants::conv2d_separable_fused(&image, &derivative, &smoothing);
+
+        assert!(max_abs_diff(&expected_x, &x) < 1e-4);
+        assert!(max_abs_diff(&expected_y, &y) < 1e-4);
+    }
+}
