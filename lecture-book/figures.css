@@ -21,16 +21,31 @@
 /* Figures written as <figure>/<figcaption> blocks in the markdown source.
    The images are inline-block, so two images in one figure (the DroG
    responses) sit side by side, and text-align centers a single image or a
-   pair as a group. */
+   pair as a group. Each figure is a panel: the outer border and the
+   --quote-bg background recess it from the page (in the dark themes
+   --quote-bg is lighter than the page instead), and every image carries a
+   thin dark orange mat stuck to the image itself. */
 .content figure {
-    margin: 1.5em auto;
+    margin: 2em auto;
     text-align: center;
+    border: 1px solid var(--quote-border);
+    border-radius: 4px;
+    padding: 1em;
+    background: var(--quote-bg);
 }
 
 .content figure > img {
     display: inline-block;
     max-width: 100%;
     vertical-align: top;
+    border: 3px solid #b35900;
+}
+
+/* Two images in one figure (the DroG responses) get a gap between them.
+   The gap counts as part of the inline group, so the pair stays
+   centered inside the frame. */
+.content figure > img + img {
+    margin-left: 1.5em;
 }
 
 .content figcaption {
