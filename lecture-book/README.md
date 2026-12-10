@@ -4,19 +4,22 @@ Lecture notes on the Canny edge detector implemented in this repository.
 Each page covers one stage of the algorithm, the part of the code that
 implements it, and the Rust features used there.
 
-- The pages are in [`src/`](src/). `mdbook serve lecture-book` previews them
-  and `mdbook build lecture-book` builds them. `lecture-book/book/` is
-  generated and gitignored.
-- Source citations are in `Implementation reference` blocks. Each one names
-  the file and lines in this checkout and links to the revision of the code
-  that the notes describe.
-- The figures in `src/assets/` are outputs of `cargo run --example canny`
-  (nightly toolchain), which writes one image per stage to `output/`. The
-  exception is `src/assets/pipeline-types.svg`, the chain-of-types diagram
-  in the introduction: it is a hand-written vector image, so it needs no
-  regeneration.
-- When the code changes, update the line numbers, the measured counts in
-  `src/01-introduction.md` and `src/05-hysteresis.md`, and the figures.
+The pages are in [`src/`](src/): `mdbook serve lecture-book` previews them
+and `mdbook build lecture-book` builds them, and `lecture-book/book/` is
+generated and gitignored.
+
+Source citations are in `Implementation reference` blocks, each one naming
+the file and lines in this checkout and linking to the revision of the
+code that the notes describe.
+
+The figures in `src/assets/` are outputs of `cargo run --example canny`
+(nightly toolchain), which writes one image per stage to `output/`; the
+exception is `src/assets/pipeline-types.svg`, the chain-of-types diagram
+in the introduction, a hand-written vector image that needs no
+regeneration.
+
+When the code changes, update the line numbers, the measured counts in
+`src/01-introduction.md` and `src/05-hysteresis.md`, and the figures.
 
 ## Regenerating the figures
 

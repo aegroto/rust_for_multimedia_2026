@@ -50,13 +50,14 @@ work is small, so the gain is modest.
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-- [`normalize_image_matrix`][serial] and
-  [`normalize_image_matrix_pariter`][parallel] in `src/helpers/mod.rs`
-  (L19–34).
-- [`bench_iter` and `bench_pariter`][bench] in `src/helpers/bench.rs`
-  (L20–31). They use the unstable `test` crate, so they need a nightly
-  toolchain: `cargo +nightly bench`.
-- [`src/lib.rs`][lib] declares the modules (L4–12).
+[`normalize_image_matrix`][serial] and
+[`normalize_image_matrix_pariter`][parallel] are in
+`src/helpers/mod.rs` (L19–34), and [`bench_iter` and
+`bench_pariter`][bench] in `src/helpers/bench.rs` (L20–31) compare the
+two; they use the unstable `test` crate, so they need a nightly
+toolchain: `cargo +nightly bench`.
+
+[`src/lib.rs`][lib] declares the modules (L4–12).
 
 [serial]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/helpers/mod.rs#L19-L25
 [parallel]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/helpers/mod.rs#L27-L34

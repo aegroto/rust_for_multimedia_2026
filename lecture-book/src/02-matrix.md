@@ -78,12 +78,11 @@ dynamic dispatch.
 `Matrix` implements two standard traits by hand, because a generic struct
 cannot derive everything:
 
-- `Clone` (L84–92) copies the fields. It needs no extra bound, since
-  `Vec<T>` is clonable when `T` is `Copy`.
-- `Debug` (L94–109) prints the matrix as a grid. It has the extra bound
-  `T: Copy + Display`, because printing each value needs `Display`. A
-  `Matrix<Edge>` is still valid without it; it just cannot be printed with
-  `{:?}`.
+`Clone` (L84–92) copies the fields and needs no extra bound, since
+`Vec<T>` is clonable when `T` is `Copy`. `Debug` (L94–109) prints the
+matrix as a grid and has the extra bound `T: Copy + Display`, because
+printing each value needs `Display`; a `Matrix<Edge>` is still valid
+without it, it just cannot be printed with `{:?}`.
 
 `flipped()` (L50–64) returns a new matrix rotated by 180°. Convolution uses
 it in the next chapter.
@@ -91,9 +90,8 @@ it in the next chapter.
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-- [`Clone` for `Matrix<T>`][clone], `src/matrix.rs` L84–92.
-- [`Debug` for `Matrix<T>`][debug], L94–109.
-- [`flipped`][flipped], L50–64.
+[`Clone` for `Matrix<T>`][clone] is `src/matrix.rs` L84–92, [`Debug` for
+`Matrix<T>`][debug] is L94–109, and [`flipped`][flipped] is L50–64.
 
 [clone]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/matrix.rs#L84-L92
 [debug]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/matrix.rs#L94-L109
@@ -126,15 +124,19 @@ The constructor also guards the one case that would break the invariant:
 when both responses are zero, the division would give `NaN`, and the
 constructor stores a zero direction instead. With private fields there is
 exactly one path that builds an `Edge`, and that path maintains the
-invariant. The same pattern keeps the matrix consistent: a constructor
-that receives everything at once, and fields that no other code can write.
+invariant.
+
+The same pattern keeps the matrix consistent: a constructor that
+receives everything at once, and fields that no other code can write.
 
 `Edge` needs no hand-written trait, unlike `Matrix<T>`: a
 `#[derive(Copy, Clone, Debug)]` is enough, because the three fields are
 `f32`, which implements all three. The hand-written `Debug` of the matrix
 prints a grid and asks for `T: Copy + Display`, a bound a `#[derive]`
-would not produce. Chapter 4 walks through the constructor in detail and
-follows `Edge` through non-maximum suppression.
+would not produce.
+
+Chapter 4 walks through the constructor in detail and follows `Edge`
+through non-maximum suppression.
 
 ## `ThresholdedEdge`: an enum instead of numeric codes
 
@@ -217,25 +219,30 @@ apart.
 
 Taken together, the types are a vocabulary, and the compiler enforces its
 grammar. The element type of a `Matrix` says which stage the pixels are in,
-so a stage cannot receive the matrix of another. Behind each type there is
-one construct doing the work: private fields and a constructor hold the
-invariants of `Matrix` and `Edge`, a generic parameter with a `Copy` bound
-lets one container serve every stage without dynamic dispatch, enums close
-the small sets of alternatives, and `#[derive]` and hand-written traits
-split the trait implementations between what is automatic and what is not.
+so a stage cannot receive the matrix of another.
+
+Behind each type there is one construct doing the work: private fields
+and a constructor hold the invariants of `Matrix` and `Edge`, a generic
+parameter with a `Copy` bound lets one container serve every stage
+without dynamic dispatch.
+
+Enums close the small sets of alternatives, and `#[derive]` and
+hand-written traits split the trait implementations between what is
+automatic and what is not.
 
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-- [`Edge` in `src/edge.rs` L3–48][edge]. The constructor is L11–27;
-  `dir_norm` is L45–47.
-- [`ThresholdedEdge` in `src/edge.rs` L50–55][thresholded]. The `match`
-  above is in `save_thresholded_edges`, `examples/canny.rs` L108–126.
-- [`SobelMode` in `src/sobel.rs` L3–15][sobelmode].
-- [`kernel` in `src/drog.rs` L3–24][drog] returns the tuple of kernels. It
-  is unpacked in `examples/canny.rs` L38.
-- The direction tuple is unpacked in [`is_local_max`][localmax] L46 and in
-  `has_strong_neighbour`, `src/edge_linking.rs` L42.
+[`Edge` in `src/edge.rs` L3–48][edge] has the constructor on L11–27 and
+`dir_norm` on L45–47; [`ThresholdedEdge`][thresholded] is in
+`src/edge.rs` L50–55, and the `match` above is in
+`save_thresholded_edges`, `examples/canny.rs` L108–126.
+
+[`SobelMode`][sobelmode] is in `src/sobel.rs` L3–15; [`kernel` in
+`src/drog.rs` L3–24][drog] returns the tuple of kernels, unpacked in
+`examples/canny.rs` L38. The direction tuple is unpacked in
+[`is_local_max`][localmax] L46 and in `has_strong_neighbour`,
+`src/edge_linking.rs` L42.
 
 [edge]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge.rs#L3-L48
 [thresholded]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge.rs#L50-L55

@@ -4,11 +4,11 @@ A single threshold leaves a choice. A low one keeps noise as edges. A high
 one breaks faint edges into pieces. Canny uses two thresholds and then
 repairs the result:
 
-1. **Double threshold.** A pixel with magnitude below the low threshold is
-   `NULL`. One between the low and the high threshold is `WEAK`. One at or
-   above the high threshold is `STRONG`.
-2. **Edge linking.** A pixel near a `STRONG` pixel, along the edge, becomes
-   `STRONG`. The other pixels become `NULL`.
+The double threshold maps a pixel with magnitude below the low threshold
+to `NULL`, one between the low and the high threshold to `WEAK`, and one
+at or above the high threshold to `STRONG`. Edge linking then promotes a
+pixel near a `STRONG` pixel, along the edge, to `STRONG`, and every other
+pixel becomes `NULL`.
 
 The Canny example uses 0.2 as the low threshold and 0.35 as the high one.
 
@@ -38,19 +38,20 @@ The thresholding maps every `Edge` to one of the three variants:
 .collect_vec(),
 ```
 
-- **A type per stage.** The result is a `Matrix<ThresholdedEdge>`. It is a
-  different type from the `Matrix<Edge>` before it, so a function that
-  needs classified pixels cannot receive a gradient by mistake.
-- **Iterator adaptors.** The function is one expression: it iterates over
-  the values, maps each one, and collects the result into a new matrix.
-  `collect_vec` comes from the `itertools` crate.
+The result is a `Matrix<ThresholdedEdge>`, a different type from the
+`Matrix<Edge>` before it, so a function that needs classified pixels
+cannot receive a gradient by mistake.
+
+The function itself is one expression: it iterates over the values,
+maps each one, and collects the result into a new matrix, with
+`collect_vec` from the `itertools` crate.
 
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-- [`ThresholdedEdge` in `src/edge.rs` L50–55][enum].
-- [`perform_hysteresis_thresholding`][threshold] in
-  `src/hysteresis_thresholding.rs` L8–30.
+[`ThresholdedEdge` is in `src/edge.rs` L50–55][enum], and
+[`perform_hysteresis_thresholding`][threshold] is in
+`src/hysteresis_thresholding.rs` L8–30.
 
 [enum]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge.rs#L50-L55
 [threshold]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/hysteresis_thresholding.rs#L8-L30
@@ -82,16 +83,16 @@ for distance in -distance_range..distance_range {
 }
 ```
 
-- **The same helper on a new element type.** `neighbour_at` is generic over
-  the element type, so linking passes a `Matrix<ThresholdedEdge>` to the
-  function that suppression used with a `Matrix<Edge>`.
-- **`matches!` on an enum.** The macro compares a value with a pattern.
-  `matches!(neighbour, ThresholdedEdge::STRONG)` is shorter than a `match`
-  with two arms.
-- **Two matrices in step.** A `ThresholdedEdge` has no direction, so the
-  function reads the direction from the `Matrix<Edge>` and the label from
-  the `Matrix<ThresholdedEdge>`. The types keep the two arguments apart, but
-  nothing checks that the matrices have the same size.
+`neighbour_at` is generic over the element type, so linking passes a
+`Matrix<ThresholdedEdge>` to the function that suppression used with a
+`Matrix<Edge>`. The macro `matches!` compares a value with a pattern:
+`matches!(neighbour, ThresholdedEdge::STRONG)` is shorter than a `match`
+with two arms.
+
+A `ThresholdedEdge` has no direction, so the function reads the
+direction from the `Matrix<Edge>` and the label from the
+`Matrix<ThresholdedEdge>`; the types keep the two arguments apart, but
+nothing checks that the matrices have the same size.
 
 The function reads `thresholded_edges` and writes a copy of it,
 `linked_edges`. A pixel promoted during the loop is therefore not a source
@@ -116,11 +117,11 @@ strong.](assets/hysteresis.png)
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-- [`perform_edge_linking`][perform] in `src/edge_linking.rs` L7–25 copies
-  the thresholded matrix and sets every pixel to `STRONG` or `NULL`.
-- [`has_strong_neighbour`][has] (L27–58) searches along the edge.
-- `save_thresholded_edges` in `examples/canny.rs` L108–126 draws the three
-  variants with a `match`.
+[`perform_edge_linking`][perform] in `src/edge_linking.rs` L7–25 copies
+the thresholded matrix and sets every pixel to `STRONG` or `NULL`,
+[`has_strong_neighbour`][has] (L27–58) searches along the edge, and
+`save_thresholded_edges` in `examples/canny.rs` L108–126 draws the three
+variants with a `match`.
 
 [perform]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge_linking.rs#L7-L25
 [has]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge_linking.rs#L27-L58
