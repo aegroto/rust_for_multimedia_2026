@@ -196,14 +196,12 @@ L43–44 and turned into edges by `drog_response_to_edge`, L63–74.
 
 </details>
 
-## The four versions, measured
+## Exploiting the kernel's separability
 
-The repository benchmarks the two direct `conv2d` calls against three
-alternative implementations that produce the same responses. All of
-them handle the border like `conv2d` — a position outside the image
-contributes nothing — so the outputs match pixel by pixel:
+As stated in the introduction, the two DroG kernels are separable.
+Applying two 1-D kernels separately may enhance performance as it requires less multiplications per pixel, so it's worth a shot to benchmark some variants of the same method:
 
-- `two_calls` — the pipeline's version, one direct `conv2d` call per
+- `two_calls` — the baseline pipeline's version, one direct `conv2d` call per
   kernel;
 - `fused` — one loop over the image that applies both kernels, so each
   input pixel is read once instead of twice;
@@ -213,7 +211,7 @@ contributes nothing — so the outputs match pixel by pixel:
   responses: one row sweep builds both intermediates, one column sweep
   builds both responses.
 
-The benchmark runs with `cargo bench` (criterion) on the 960 × 1280
+The benchmark runs with `cargo bench` (relying on the *criterion* crate) on the 960 × 1280
 test image with `kernel(7, 1.0)`, and reports the median of ten
 samples:
 
@@ -224,7 +222,6 @@ samples:
 | `separable` | 28 | 35.9 ms | 4.0× |
 | `separable_fused` | 28 | 32.3 ms | 4.4× |
 
-The absolute times depend on the machine; the ratios are the point.
 Fusion saves about a tenth of the time with the arithmetic unchanged:
 its gain is bandwidth, the input read once instead of twice.
 Separability reduces the arithmetic to \\(28/98 = 2/7\\) of the direct
