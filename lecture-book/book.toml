@@ -1,0 +1,15 @@
+[book]
+title = "The Canny edge detector in Rust"
+description = "How a Canny edge detector is built step by step, and which Rust features shape each part of the implementation."
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+
+[output.html]
+git-repository-url = "https://github.com/aegroto/rust_for_multimedia_2026"
+git-repository-icon = "fab-github"
+edit-url-template = "https://github.com/aegroto/rust_for_multimedia_2026/edit/master/{path}"
+additional-css = ["impl-ref.css", "figures.css"]
+mathjax-support = true

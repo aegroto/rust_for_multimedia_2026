@@ -1,0 +1,43 @@
+/* Center every figure on the page.
+
+   mdBook wraps an image that stands alone in a paragraph in a
+   <label class="checkbox-label"> (the click-to-zoom feature). The label is
+   block-level, so the image inside it needs auto side margins. The second
+   rule is a fallback for images not wrapped in a label. Neither rule
+   touches the zoomed copy: that one lives in .img-wrapper, which is
+   position: fixed when shown. */
+.content .checkbox-label > img {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.markdown-section p > img:only-child {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Figures written as <figure>/<figcaption> blocks in the markdown source.
+   The images are inline-block, so two images in one figure (the DroG
+   responses) sit side by side, and text-align centers a single image or a
+   pair as a group. */
+.content figure {
+    margin: 1.5em auto;
+    text-align: center;
+}
+
+.content figure > img {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
+}
+
+.content figcaption {
+    font-style: italic;
+    text-align: center;
+    font-size: 0.9em;
+    margin-top: 0.6em;
+    color: var(--fg);
+    opacity: 0.75;
+}
