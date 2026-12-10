@@ -48,8 +48,6 @@ magick "$T/top.png" \
     \( "$T/bottom.png" -background '#444444' -gravity center -extent 1312x579 \) \
     -append "${gray[@]}" "$A/pipeline.png"
 
-magick montage "$T/x_drog_response.png" "$T/y_drog_response.png" \
-    -tile 2x1 "${opts[@]}" "${gray[@]}" "$A/drog-responses.png"
 magick montage "$T/edges_magnitude.png" "$T/suppressed_edges_magnitude.png" \
     -tile 2x1 "${opts[@]}" "${gray[@]}" "$A/nonmax.png"
 magick montage "$T/thresholded_edges.png" "$T/linked_edges.png" \

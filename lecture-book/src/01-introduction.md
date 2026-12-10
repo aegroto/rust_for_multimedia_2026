@@ -163,4 +163,4 @@ thresholds, and no stage accepts the wrong one.
 
 </details>
 
-Next: [A generic `Matrix<T>`](02-matrix.md).
+Next: [Custom data structures](02-matrix.md).
