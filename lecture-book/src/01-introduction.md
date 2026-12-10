@@ -10,9 +10,8 @@ its quality criteria explicit: mark every real edge and nothing else,
 mark it exactly once, and mark it where the intensity actually changes.
 
 The sections below follow `assets/myownlena.png` (960 × 1280 pixels)
-through the pipeline. Step 0 prepares the starting point that any
-intensity-based algorithm needs, and the five steps after it, one per
-obstacle on the way to those criteria, are the algorithm proper.
+through the pipeline. Step 0 prepares the input, and the five steps after
+it are the algorithm proper.
 
 Every figure shows the same 300 × 400 crop of the cat's face, framed so
 that both eyes stay in view, and every image is one that
@@ -22,8 +21,8 @@ that both eyes stay in view, and every image is one that
 
 Canny's detector measures changes of intensity, not of color, and its
 convolutions compute their sums in floating point. The example
-therefore prepares the input with a step that is not specific to Canny
-at all: any algorithm that works on intensity needs the same one.
+therefore starts with a step that is not specific to Canny: any algorithm
+that works on intensity needs the same one.
 
 The three RGB channels are averaged into one intensity value per pixel,
 and `normalize_image_matrix` divides by 255 to give a `Matrix<f32>` with
@@ -40,10 +39,10 @@ nothing: this is the starting point that the five Canny steps receive.
 
 A raw derivative would amplify the noise that every real image carries,
 so the detector smooths the intensity with a Gaussian before
-differentiating. In this example the two operations are fused: a DroG
-kernel, the derivative of that Gaussian, smooths the image and
-measures its change of intensity along one axis in a single
-convolution.
+differentiating. In this example the two operations are fused: a
+**derivative of Gaussian** (DroG) kernel, the derivative of that Gaussian,
+smooths the image and measures its change of intensity along one axis in
+a single convolution.
 
 The x kernel measures horizontal change and responds to vertical
 edges; the y kernel does the opposite. Each response below is bright on
@@ -167,10 +166,11 @@ thresholds, and no stage accepts the wrong one.
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-The `main` function of `examples/canny.rs` (L15–61) lists the five stages
-in the order above, with one `save_*` call after each of them, and
+The `main` function of [`examples/canny.rs` L15–61][canny] lists the five
+stages in the order above, with one `save_*` call after each of them, and
 [`src/lib.rs` L4–L12][lib] declares one public module per stage.
 
+[canny]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/examples/canny.rs#L15-L61
 [lib]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/lib.rs#L4-L12
 
 </details>

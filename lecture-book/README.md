@@ -10,13 +10,13 @@ generated and gitignored.
 
 Source citations are in `Implementation reference` blocks, each one naming
 the file and lines in this checkout and linking to the revision of the
-code that the notes describe.
+code that the notes describe. Code added after that revision links to the
+`master` branch instead.
 
-The figures in `src/assets/` are outputs of `cargo run --example canny`
-(nightly toolchain), which writes one image per stage to `output/`; the
-exception is `src/assets/pipeline-types.svg`, the chain-of-types diagram
-in the introduction, a hand-written vector image that needs no
-regeneration.
+The figures in `src/assets/` are outputs of `cargo run --example canny`,
+which writes one image per stage to `output/`. The exception is
+`src/assets/pipeline-types.svg`, the chain-of-types diagram in the
+introduction, a hand-written vector image that needs no regeneration.
 
 When the code changes, update the line numbers, the measured counts in
 `src/01-introduction.md` and `src/05-hysteresis.md`, and the figures.

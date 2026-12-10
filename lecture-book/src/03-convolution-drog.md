@@ -1,6 +1,6 @@
-# Implementing the Derivative of Gaussian (DroG) through convolution 
+# Implementing the Derivative of Gaussian (DroG) through convolution
 
-The **derivative of Gaussian** (DroG) filter applies gaussian smoothing to the image while it takes the derivative.
+The **derivative of Gaussian** (DroG) filter applies Gaussian smoothing to the image while it takes the derivative.
 Doing so, small variations are suppressed, which is a desirable property for edge detection.
 
 For a Gaussian with standard deviation \\(\\sigma\\),
@@ -26,11 +26,11 @@ Note that the two kernels are separable: \\(k_x\\) takes the derivative along \\
 
 ## `conv2d`: a straightforward convolution implementation
 
-`conv2d` is function that implements direct convolution: each output pixel sums the kernel 
+`conv2d` is a function that implements direct convolution: each output pixel sums the kernel
 weights against the pixels under the kernel. For a \\(K \times K\\)
 kernel on a \\(W \times H\\) image that is \\(K^2\\) multiply–adds per
 pixel. The Canny example calls the function twice, once per
-direction. 
+direction.
 
 ```rust
 pub fn conv2d(image: &Matrix<f32>, kernel: &Matrix<f32>) -> Matrix<f32>{
@@ -76,7 +76,7 @@ once: the flip touches \\(K^2 = 49\\) elements, negligible next to the
 integer additions for the position, the border check, a kernel read,
 a pixel read, and one multiply–add.
 
-However, as said before, the kernels are separable, but `conv2d` does not exploit it.
+As said before, the kernels are separable, but `conv2d` does not exploit it.
 On the 960 × 1280 test image, the two direct convolutions perform
 about 120 million multiply–adds; two 1-D passes would perform about 34
 million.
@@ -128,11 +128,11 @@ L43–44 and turned into edges by `drog_response_to_edge`, L63–74.
 ## Exploiting the kernel's separability
 
 As stated in the introduction, the two DroG kernels are separable.
-Applying two 1-D kernels separately may enhance performance as it requires less multiplications per pixel, so it's worth a shot to benchmark some variants of the same method:
+Applying two 1-D kernels separately may enhance performance as it requires fewer multiplications per pixel, so it's worth a shot to benchmark some variants of the same method:
 
 The variants are `two_calls`, the baseline pipeline's version with one
 direct `conv2d` call per kernel, and `separable`, that computes each response as a horizontal plus a vertical 1-D
-pass over the profiles of the separable kernels. 
+pass over the profiles of the separable kernels.
 The `fused` versions have one loop over the image that applies both kernels, so each input pixel is read only once instead of twice.
 
 The benchmark runs with `cargo bench` (relying on the *criterion* crate) on the 960 × 1280
@@ -159,7 +159,7 @@ responses identical.
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-The `separable_fused` variants is in [`src/conv/variants.rs`][variants] along other variants.
+The `separable_fused` variant is in [`src/conv/variants.rs`][variants] along with the other variants.
 
 `src/conv/tests.rs` checks each variant against `conv2d` on a random
 image, borders included: the fused version accumulates in the same
@@ -168,7 +168,6 @@ the sum and match to within \\(10^{-4}\\).
 
 `benches/conv.rs` drives the four measurements.
 
-[conv-bench]: https://github.com/aegroto/rust_for_multimedia_2026/blob/master/src/conv.rs#L3-L36
 [variants]: https://github.com/aegroto/rust_for_multimedia_2026/blob/master/src/conv/variants.rs#L149
 </details>
 
@@ -206,7 +205,7 @@ included, across several kernel sizes and deviations.
 
 A regression test verifies at the source that
 `derivative[i] * smoothing[j]` equals `x_kernel.get(i, j)` — and
-the symmetric product `y_kernel` — to within \\(10^{-6}\\), a difference 
+the symmetric product `y_kernel` — to within \\(10^{-6}\\), a difference
 small enough to ensure no visible variations in the output.
 
 <details class="impl-ref" open>

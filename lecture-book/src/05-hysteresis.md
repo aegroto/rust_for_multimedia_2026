@@ -26,16 +26,29 @@ pub enum ThresholdedEdge {
 The thresholding maps every `Edge` to one of the three variants:
 
 ```rust
-.map(|edge| {
-    if edge.get_magnitude() < weak_threshold {
-        ThresholdedEdge::NULL
-    } else if edge.get_magnitude() < strong_threshold {
-        ThresholdedEdge::WEAK
-    } else {
-        ThresholdedEdge::STRONG
-    }
-})
-.collect_vec(),
+pub fn perform_hysteresis_thresholding(
+    edges: &Matrix<Edge>,
+    weak_threshold: f32,
+    strong_threshold: f32,
+) -> Matrix<ThresholdedEdge> {
+    Matrix::new(
+        edges
+            .values()
+            .iter()
+            .map(|edge| {
+                if edge.get_magnitude() < weak_threshold {
+                    ThresholdedEdge::NULL
+                } else if edge.get_magnitude() < strong_threshold {
+                    ThresholdedEdge::WEAK
+                } else {
+                    ThresholdedEdge::STRONG
+                }
+            })
+            .collect_vec(),
+        edges.width(),
+        edges.height(),
+    )
+}
 ```
 
 The result is a `Matrix<ThresholdedEdge>`, a different type from the
@@ -66,20 +79,37 @@ when a `STRONG` pixel is found in that direction, within `distance_range`
 steps.
 
 ```rust
-let edge = edges.get(x, y);
-let (x_dir, y_dir) = edge.dir_norm();
-let x_tan_dir = -y_dir;
-let y_tan_dir = x_dir;
+pub fn has_strong_neighbour(
+    edges: &Matrix<Edge>,
+    thresholded_edges: &Matrix<ThresholdedEdge>,
+    x: usize,
+    y: usize,
+    distance_range: usize,
+) -> bool {
+    let distance_range = distance_range as i32;
+    let thresholded_edge = thresholded_edges.get(x, y);
 
-for distance in -distance_range..distance_range {
-    match neighbour_at(thresholded_edges, x_tan_dir, y_tan_dir, x, y, distance) {
-        Some(neighbour) => {
-            if matches!(neighbour, ThresholdedEdge::STRONG) {
-                return true;
-            }
-        }
-        None => continue,
+    if matches!(thresholded_edge, ThresholdedEdge::STRONG) {
+        return true;
     }
+
+    let edge = edges.get(x, y);
+    let (x_dir, y_dir) = edge.dir_norm();
+    let x_tan_dir = -y_dir;
+    let y_tan_dir = x_dir;
+
+    for distance in -distance_range..distance_range {
+        match neighbour_at(thresholded_edges, x_tan_dir, y_tan_dir, x, y, distance) {
+            Some(neighbour) => {
+                if matches!(neighbour, ThresholdedEdge::STRONG) {
+                    return true;
+                }
+            }
+            None => continue,
+        }
+    }
+
+    false
 }
 ```
 
@@ -105,11 +135,6 @@ The function does not check that a pixel is `WEAK` before it looks for a
 On the test image, linking promotes 3,210 `WEAK` pixels and 498 `NULL`
 pixels.
 
-`save_thresholded_edges` in the example draws each variant with a `match`.
-A `match` on an enum has to cover every variant, so a fourth state added to
-`ThresholdedEdge` would be reported as an error in that code and in every
-other incomplete `match`.
-
 ![After thresholding (left), strong pixels are white and weak pixels are
 gray. After edge linking (right), every remaining pixel is
 strong.](assets/hysteresis.png)
@@ -118,10 +143,8 @@ strong.](assets/hysteresis.png)
 <summary>Implementation reference</summary>
 
 [`perform_edge_linking`][perform] in `src/edge_linking.rs` L7–25 copies
-the thresholded matrix and sets every pixel to `STRONG` or `NULL`,
-[`has_strong_neighbour`][has] (L27–58) searches along the edge, and
-`save_thresholded_edges` in `examples/canny.rs` L108–126 draws the three
-variants with a `match`.
+the thresholded matrix and sets every pixel to `STRONG` or `NULL`, and
+[`has_strong_neighbour`][has] (L27–58) searches along the edge.
 
 [perform]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge_linking.rs#L7-L25
 [has]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge_linking.rs#L27-L58

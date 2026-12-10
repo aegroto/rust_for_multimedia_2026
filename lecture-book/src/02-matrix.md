@@ -2,10 +2,10 @@
 
 Every stage of the pipeline works on an image, but the pixels change type:
 `u8` at the start, then `f32`, then `Edge`, then `ThresholdedEdge`. The
-repository defines a small vocabulary of custom types for them, and each
-one leans on a different idiomatic construct of Rust:
+repository defines a few custom types for them, each one built on a
+different construct of Rust:
 
-| Type | Kind | Construct it leans on |
+| Type | Kind | Rust construct |
 |---|---|---|
 | `Matrix<T>` | generic struct | private fields, a `Copy` bound, traits written by hand |
 | `Edge` | struct | a constructor that establishes an invariant |
@@ -28,10 +28,8 @@ the element at index `y * width + x`.
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
 
-The struct is in `src/matrix.rs` L3–7. Its constructor and accessors follow
-(L10–48).
-
-[`src/matrix.rs` L3–48][matrix]
+[`Matrix<T>` in `src/matrix.rs` L3–48][matrix] has the struct on L3–7,
+followed by its constructor and accessors (L10–48).
 
 [matrix]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/matrix.rs#L3-L48
 
@@ -76,16 +74,15 @@ dynamic dispatch.
 ## Trait implementations
 
 `Matrix` implements two standard traits by hand, because a generic struct
-cannot derive everything:
+cannot derive everything. `Clone` (L84–92) copies the fields and needs no
+extra bound, since `Vec<T>` is clonable when `T` is `Copy`. `Debug`
+(L94–109) prints the matrix as a grid and has the extra bound
+`T: Copy + Display`, because printing each value needs `Display`; a
+`Matrix<Edge>` is still valid without it, it just cannot be printed with
+`{:?}`.
 
-`Clone` (L84–92) copies the fields and needs no extra bound, since
-`Vec<T>` is clonable when `T` is `Copy`. `Debug` (L94–109) prints the
-matrix as a grid and has the extra bound `T: Copy + Display`, because
-printing each value needs `Display`; a `Matrix<Edge>` is still valid
-without it, it just cannot be printed with `{:?}`.
-
-`flipped()` (L50–64) returns a new matrix rotated by 180°. Convolution uses
-it in the next chapter.
+`flipped()` (L50–64) returns a new matrix rotated by 180°. The direct
+convolution uses it.
 
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
@@ -126,17 +123,9 @@ constructor stores a zero direction instead. With private fields there is
 exactly one path that builds an `Edge`, and that path maintains the
 invariant.
 
-The same pattern keeps the matrix consistent: a constructor that
-receives everything at once, and fields that no other code can write.
-
 `Edge` needs no hand-written trait, unlike `Matrix<T>`: a
 `#[derive(Copy, Clone, Debug)]` is enough, because the three fields are
-`f32`, which implements all three. The hand-written `Debug` of the matrix
-prints a grid and asks for `T: Copy + Display`, a bound a `#[derive]`
-would not produce.
-
-Chapter 4 walks through the constructor in detail and follows `Edge`
-through non-maximum suppression.
+`f32`, which implements all three.
 
 ## `ThresholdedEdge`: an enum instead of numeric codes
 
@@ -171,14 +160,14 @@ edges.values().iter().map(|edge| match edge {
 ```
 
 A fourth state added to the enum is reported by the compiler in this
-`match` and in every other one, not missed at run time. Chapter 5 uses the
-type in the thresholding and linking stages.
+`match` and in every other one, not missed at run time. The thresholding
+and linking stages use the type.
 
 ## `SobelMode`: a method on an enum
 
-Sobel, the earlier gradient in this repository, comes in a horizontal and a
-vertical flavor. An enum can carry an `impl` block like a struct, so the
-choice and the kernel it selects stay together:
+The `sobel` function is a simpler gradient filter that comes in a
+horizontal and a vertical version. An enum can carry an `impl` block like
+a struct, so the choice and the kernel it selects stay together:
 
 ```rust
 pub enum SobelMode {
@@ -217,18 +206,15 @@ as `let (x_dir, y_dir) = edge.dir_norm();`. A tuple keeps related values
 together without a one-off struct, and the pattern in the `let` reads them
 apart.
 
-Taken together, the types are a vocabulary, and the compiler enforces its
-grammar. The element type of a `Matrix` says which stage the pixels are in,
-so a stage cannot receive the matrix of another.
+The element type of a `Matrix` says which stage the pixels are in, so a
+stage cannot receive the matrix of another.
 
 Behind each type there is one construct doing the work: private fields
 and a constructor hold the invariants of `Matrix` and `Edge`, a generic
 parameter with a `Copy` bound lets one container serve every stage
-without dynamic dispatch.
-
-Enums close the small sets of alternatives, and `#[derive]` and
-hand-written traits split the trait implementations between what is
-automatic and what is not.
+without dynamic dispatch, and enums close the small sets of alternatives.
+`#[derive]` and hand-written traits split the trait implementations
+between what is automatic and what is not.
 
 <details class="impl-ref" open>
 <summary>Implementation reference</summary>
@@ -252,4 +238,4 @@ automatic and what is not.
 
 </details>
 
-Next: [Convolution and the DroG kernel](03-convolution-drog.md).
+Next: [Implementing the Derivative of Gaussian (DroG)](03-convolution-drog.md).

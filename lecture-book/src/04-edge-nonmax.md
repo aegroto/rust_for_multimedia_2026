@@ -30,6 +30,7 @@ impl Edge {
             magnitude
         }
     }
+}
 ```
 
 ## A constructor that establishes an invariant
@@ -44,10 +45,10 @@ magnitude would give `NaN`, and the `if` handles that case by returning
 a zero vector.
 
 The factor `1 / √2` reduces every vector by the same amount, so it
-leaves directions unchanged; the DroG kernels have no normalization
-factor, so responses on the test image range from `-2.23` to `2.16`,
-and with the factor 99.8 % of the magnitudes are at most 1, without
-it 99.5 %.
+leaves directions unchanged. The DroG kernels have no normalization
+factor, so responses on the test image range from `-2.23` to `2.16`;
+with the factor 99.8 % of the magnitudes are at most 1, without it
+99.5 %.
 
 `#[derive(Copy, Clone, Debug)]` generates the three trait
 implementations, which works here because the fields are `f32`;
@@ -103,30 +104,62 @@ horizontal neighbours. At 15° the components are `(0.966, 0.259)`, and the
 diagonal neighbours are selected.
 
 ```rust
-let neighbour_x_offset =
-    (x_dir.signum() as i32) * (if x_dir.abs() > 0.25 { distance } else { 0 });
-let neighbour_y_offset =
-    (y_dir.signum() as i32) * (if y_dir.abs() > 0.25 { distance } else { 0 });
-```
+pub fn neighbour_at<E: Copy>(
+    edges: &Matrix<E>,
+    x_dir: f32,
+    y_dir: f32,
+    x: usize,
+    y: usize,
+    distance: i32,
+) -> Option<E> {
+    let neighbour_x_offset =
+        (x_dir.signum() as i32) * (if x_dir.abs() > 0.25 { distance } else { 0 });
+    let neighbour_y_offset =
+        (y_dir.signum() as i32) * (if y_dir.abs() > 0.25 { distance } else { 0 });
 
-`neighbour_at` returns `Option<E>`. The value is `None` when the position is
-outside the image, and the caller skips it:
+    let neighbour_x = x as i32 + neighbour_x_offset;
+    let neighbour_y = y as i32 + neighbour_y_offset;
 
-```rust
-match neighbour_at(edges, x_dir, y_dir, x, y, distance) {
-    Some(neighbour) => {
-        if edge.get_magnitude() < neighbour.get_magnitude() {
-            return false;
-        }
+    if neighbour_x < 0
+        || neighbour_x >= edges.width() as i32
+        || neighbour_y < 0
+        || neighbour_y >= edges.height() as i32
+    {
+        None
+    } else {
+        Some(edges.get(neighbour_x as usize, neighbour_y as usize))
     }
-    None => continue,
 }
 ```
 
-`Option` makes "there is no neighbour here" part of the return type, so
-the caller has to handle that case, and the generic helper `neighbour_at`
-works on any `Matrix<E>` where `E` is `Copy`; edge linking reuses it in
-the next chapter on a `Matrix<ThresholdedEdge>`.
+`neighbour_at` returns `Option<E>`: the value is `None` when the position
+is outside the image, and the caller skips it. `Option` makes "there is no
+neighbour here" part of the return type, so the caller has to handle that
+case.
+
+```rust
+pub fn is_local_max(edges: &Matrix<Edge>, x: usize, y: usize, distance_range: usize) -> bool {
+    let distance_range = distance_range as i32;
+    let edge = edges.get(x, y);
+    let (x_dir, y_dir) = edge.dir_norm();
+
+    for distance in -distance_range..distance_range {
+        match neighbour_at(edges, x_dir, y_dir, x, y, distance) {
+            Some(neighbour) => {
+                if edge.get_magnitude() < neighbour.get_magnitude() {
+                    return false;
+                }
+            }
+            None => continue,
+        }
+    }
+
+    true
+}
+```
+
+`neighbour_at` is generic: it works on any `Matrix<E>` where `E` is
+`Copy`, and edge linking reuses it on a `Matrix<ThresholdedEdge>`.
 
 The comparison uses `<`, so a pixel survives when no visited neighbour is
 strictly greater. Two neighbours with the same magnitude both survive.
