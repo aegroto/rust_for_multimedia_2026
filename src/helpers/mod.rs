@@ -5,9 +5,6 @@ use crate::matrix::Matrix;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-mod bench;
-
 pub fn normalize(x: u8) -> f32 {
     (x as f32) / 255.0
 }

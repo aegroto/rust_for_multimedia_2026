@@ -1,8 +1,3 @@
-#![feature(test)]
-extern crate test;
-
-use std::f32::consts::E;
-
 use image::{GrayImage, save_buffer};
 use itertools::Itertools;
 use rust_for_multimedia_2023::{

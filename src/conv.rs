@@ -35,3 +35,8 @@ pub fn conv2d(image: &Matrix<f32>, kernel: &Matrix<f32>) -> Matrix<f32>{
 
     convolved_image
 }
+
+pub mod variants;
+
+#[cfg(test)]
+mod tests;

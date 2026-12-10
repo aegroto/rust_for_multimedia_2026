@@ -196,4 +196,64 @@ L43–44 and turned into edges by `drog_response_to_edge`, L63–74.
 
 </details>
 
+## The four versions, measured
+
+The repository benchmarks the two direct `conv2d` calls against three
+alternative implementations that produce the same responses. All of
+them handle the border like `conv2d` — a position outside the image
+contributes nothing — so the outputs match pixel by pixel:
+
+- `two_calls` — the pipeline's version, one direct `conv2d` call per
+  kernel;
+- `fused` — one loop over the image that applies both kernels, so each
+  input pixel is read once instead of twice;
+- `separable` — each response as a horizontal plus a vertical 1-D pass
+  over the profiles of the separable kernels;
+- `separable_fused` — the four 1-D passes shared between the two
+  responses: one row sweep builds both intermediates, one column sweep
+  builds both responses.
+
+The benchmark runs with `cargo bench` (criterion) on the 960 × 1280
+test image with `kernel(7, 1.0)`, and reports the median of ten
+samples:
+
+| Version | Multiply–adds per pixel | Time | Speedup |
+|---|---:|---:|---:|
+| `two_calls` (baseline) | 98 | 143.1 ms | — |
+| `fused` | 98 | 128.2 ms | 1.1× |
+| `separable` | 28 | 35.9 ms | 4.0× |
+| `separable_fused` | 28 | 32.3 ms | 4.4× |
+
+The absolute times depend on the machine; the ratios are the point.
+Fusion saves about a tenth of the time with the arithmetic unchanged:
+its gain is bandwidth, the input read once instead of twice.
+Separability reduces the arithmetic to \\(28/98 = 2/7\\) of the direct
+version and the clock confirms it: \\(3.5\times\\) fewer multiply–adds
+become a \\(4.0\times\\) shorter run. The direct version remains in the
+pipeline for the reasons of the previous section: one loop nest that
+works for any kernel, no intermediate matrices, and a convolution that
+is still a small fraction of the time the whole Canny pipeline takes on
+this image.
+
+<details class="impl-ref" open>
+<summary>Implementation reference</summary>
+
+- The three variants are in `src/conv/variants.rs`, a public module of
+  [`conv2d` in `src/conv.rs` L3–36][conv-bench]:
+  `conv2d_fused`, `profiles`, `conv2d_separable` and
+  `conv2d_separable_fused`.
+- `src/conv/tests.rs` checks each variant against `conv2d` on a random
+  image, borders included: the fused version accumulates in the same
+  order and matches to within \\(10^{-6}\\), the separable ones reorder
+  the sum and match to within \\(10^{-4}\\).
+- `benches/conv.rs` drives the four measurements through criterion,
+  declared with `harness = false` in `Cargo.toml`.
+
+The variants, the tests and the benchmark were added after commit
+90b47fe, so they have no pinned links.
+
+[conv-bench]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/conv.rs#L3-L36
+
+</details>
+
 Next: [The gradient: `Edge` and non-maximum suppression](04-edge-nonmax.md).

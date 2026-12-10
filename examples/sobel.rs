@@ -1,6 +1,3 @@
-#![feature(test)]
-extern crate test;
-
 use image::GrayImage;
 use rust_for_multimedia_2023::{sobel::{SobelMode, self}, matrix::Matrix};
 
