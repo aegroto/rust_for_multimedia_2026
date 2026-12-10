@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 750" role="img" aria-labelledby="t">
+    <title id="t">The Canny pipeline as a chain of calls</title>
+    <!--
+        The chain of calls in examples/canny.rs. Each highlighted pill on
+        the spine is one call: the bold line is the function, the line
+        below says what it does, and the module that implements it sits
+        on the right. The plain text between two pills is the matrix type
+        that the call above returns and the call below consumes. The
+        colors follow the reader's preferred color scheme, so the diagram
+        stays legible on both the light and the dark book theme.
+    -->
+    <style>
+        .t, .o {
+            font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono",
+                         Menlo, Consolas, monospace;
+        }
+        .o2, .d, .f {
+            font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+        }
+        .t { font-size: 15px; }
+        .o { font-size: 12.5px; font-weight: 600; }
+        .o2 { font-size: 11px; opacity: 0.85; }
+        .d { font-size: 11.5px; }
+        .f { font-size: 11px; font-style: italic; }
+        .ink { fill: #24292f; }
+        .mut { fill: #57606a; }
+        .call { fill: #0969da; }
+        .pill { fill: #ddf4ff; stroke: #80ccff; }
+        .arrow { stroke: #57606a; stroke-width: 1.4; }
+        .head { fill: #57606a; }
+        @media (prefers-color-scheme: dark) {
+            .ink { fill: #e6edf3; }
+            .mut { fill: #9aa4b2; }
+            .call { fill: #79c0ff; }
+            .pill { fill: #10243d; stroke: #1f4470; }
+            .arrow { stroke: #9aa4b2; }
+            .head { fill: #9aa4b2; }
+        }
+    </style>
+
+    <!-- input -->
+    <text class="t ink" x="380" y="30" text-anchor="middle">myownlena.png</text>
+    <text class="d mut" x="380" y="46" text-anchor="middle">RGB input image</text>
+
+    <line class="arrow" x1="380" y1="54" x2="380" y2="102"/>
+    <polygon class="head" points="380,111 374,102 386,102"/>
+    <rect class="pill" x="231" y="60" width="298" height="42" rx="13"/>
+    <text class="o call" x="380" y="77" text-anchor="middle">average of the three channels</text>
+    <text class="o2 call" x="380" y="94" text-anchor="middle">the three RGB channels become one intensity value</text>
+    <text class="f mut" x="543" y="85">examples/canny.rs</text>
+
+    <text class="t ink" x="380" y="128" text-anchor="middle">Matrix&lt;u8&gt;</text>
+    <text class="d mut" x="380" y="144" text-anchor="middle">grayscale image</text>
+
+    <line class="arrow" x1="380" y1="152" x2="380" y2="200"/>
+    <polygon class="head" points="380,209 374,200 386,200"/>
+    <rect class="pill" x="239" y="158" width="282" height="42" rx="13"/>
+    <text class="o call" x="380" y="175" text-anchor="middle">normalize_image_matrix</text>
+    <text class="o2 call" x="380" y="192" text-anchor="middle">scales every value into [0, 1] (divide by 255)</text>
+    <text class="f mut" x="535" y="183">helpers/mod.rs</text>
+
+    <text class="t ink" x="380" y="226" text-anchor="middle">Matrix&lt;f32&gt;</text>
+    <text class="d mut" x="380" y="242" text-anchor="middle">values in [0, 1]</text>
+
+    <line class="arrow" x1="380" y1="250" x2="380" y2="298"/>
+    <polygon class="head" points="380,307 374,298 386,298"/>
+    <rect class="pill" x="195" y="256" width="370" height="42" rx="13"/>
+    <text class="o call" x="380" y="273" text-anchor="middle">conv2d with the two DroG kernels</text>
+    <text class="o2 call" x="380" y="290" text-anchor="middle">smooths the image and differentiates along both axes (7×7, σ 1)</text>
+    <text class="f mut" x="579" y="281">drog.rs, conv.rs</text>
+
+    <text class="t ink" x="380" y="324" text-anchor="middle">(Matrix&lt;f32&gt;, Matrix&lt;f32&gt;)</text>
+    <text class="d mut" x="380" y="340" text-anchor="middle">x response, y response</text>
+
+    <line class="arrow" x1="380" y1="348" x2="380" y2="396"/>
+    <polygon class="head" points="380,405 374,396 386,396"/>
+    <rect class="pill" x="203" y="354" width="354" height="42" rx="13"/>
+    <text class="o call" x="380" y="371" text-anchor="middle">Edge::new for every pixel</text>
+    <text class="o2 call" x="380" y="388" text-anchor="middle">combines the two responses into a direction and a magnitude</text>
+    <text class="f mut" x="571" y="379">edge.rs</text>
+
+    <text class="t ink" x="380" y="422" text-anchor="middle">Matrix&lt;Edge&gt;</text>
+    <text class="d mut" x="380" y="438" text-anchor="middle">gradient direction and magnitude</text>
+
+    <line class="arrow" x1="380" y1="446" x2="380" y2="494"/>
+    <polygon class="head" points="380,503 374,494 386,494"/>
+    <rect class="pill" x="197" y="452" width="366" height="42" rx="13"/>
+    <text class="o call" x="380" y="469" text-anchor="middle">perform_nonmax_suppression</text>
+    <text class="o2 call" x="380" y="486" text-anchor="middle">keeps the local maxima along the gradient direction (within 5)</text>
+    <text class="f mut" x="577" y="477">nonmax_suppression.rs</text>
+
+    <text class="t ink" x="380" y="520" text-anchor="middle">Matrix&lt;Edge&gt;</text>
+    <text class="d mut" x="380" y="536" text-anchor="middle">ridges one pixel wide</text>
+
+    <line class="arrow" x1="380" y1="544" x2="380" y2="592"/>
+    <polygon class="head" points="380,601 374,592 386,592"/>
+    <rect class="pill" x="223" y="550" width="314" height="42" rx="13"/>
+    <text class="o call" x="380" y="567" text-anchor="middle">perform_hysteresis_thresholding</text>
+    <text class="o2 call" x="380" y="584" text-anchor="middle">labels pixels STRONG (≥ 0.35), WEAK (≥ 0.2) or NULL</text>
+    <text class="f mut" x="551" y="575">hysteresis_thresholding.rs</text>
+
+    <text class="t ink" x="380" y="618" text-anchor="middle">Matrix&lt;ThresholdedEdge&gt;</text>
+    <text class="d mut" x="380" y="634" text-anchor="middle">STRONG, WEAK or NULL</text>
+
+    <line class="arrow" x1="380" y1="642" x2="380" y2="690"/>
+    <polygon class="head" points="380,699 374,690 386,690"/>
+    <rect class="pill" x="169" y="648" width="422" height="42" rx="13"/>
+    <text class="o call" x="380" y="665" text-anchor="middle">perform_edge_linking</text>
+    <text class="o2 call" x="380" y="682" text-anchor="middle">promotes the pixels connected to a STRONG one along the edge (within 5)</text>
+    <text class="f mut" x="605" y="673">edge_linking.rs</text>
+
+    <!-- output -->
+    <text class="t ink" x="380" y="716" text-anchor="middle">Matrix&lt;ThresholdedEdge&gt;</text>
+    <text class="d mut" x="380" y="732" text-anchor="middle">final edges</text>
+</svg>

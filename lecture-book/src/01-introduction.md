@@ -14,37 +14,13 @@ In this repository each step is a function in its own module, and
 `examples/canny.rs` calls them in order. Every stage takes one or two
 matrices and returns a new one, so the pipeline is also a chain of types.
 
-```text
- myownlena.png (RGB)
-      |
-      | average of the three channels                  examples/canny.rs
-      v
- Matrix<u8>                    grayscale image
-      |
-      | normalize_image_matrix   (divide by 255)      helpers/mod.rs
-      v
- Matrix<f32>                   values in [0, 1]
-      |
-      | conv2d with the two DroG kernels (7x7, sigma 1) drog.rs, conv.rs
-      v
- (Matrix<f32>, Matrix<f32>)    x response, y response
-      |
-      | Edge::new for every pixel                     edge.rs
-      v
- Matrix<Edge>                  gradient direction and magnitude
-      |
-      | perform_nonmax_suppression                   nonmax_suppression.rs
-      v
- Matrix<Edge>                  ridges one pixel wide
-      |
-      | perform_hysteresis_thresholding (0.2, 0.35)  hysteresis_thresholding.rs
-      v
- Matrix<ThresholdedEdge>       STRONG, WEAK or NULL
-      |
-      | perform_edge_linking                        edge_linking.rs
-      v
- Matrix<ThresholdedEdge>       final edges
-```
+<figure>
+    <img src="assets/pipeline-types.svg"
+         alt="The Canny pipeline as a vertical chain of highlighted function calls, from averaging the three RGB channels through normalize_image_matrix, conv2d with the two DroG kernels, Edge::new, perform_nonmax_suppression, perform_hysteresis_thresholding and perform_edge_linking. Between two calls, in plain text, stands the matrix type produced by the call above: Matrix&lt;u8&gt;, Matrix&lt;f32&gt;, the pair of DroG responses, Matrix&lt;Edge&gt; and Matrix&lt;ThresholdedEdge&gt;." />
+    <figcaption>The pipeline as a chain of calls: every pill is one call in
+    <code>examples/canny.rs</code>, and the type on the spine below it is the
+    matrix it returns.</figcaption>
+</figure>
 
 The element type tells where a pixel is in the pipeline. A `Matrix<Edge>`
 holds a gradient, a `Matrix<ThresholdedEdge>` holds the result of the two
