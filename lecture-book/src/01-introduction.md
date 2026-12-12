@@ -12,8 +12,9 @@ mark it exactly once, and mark it where the intensity actually changes.
 The sections below shows the visual effect of the Canny's pipeline steps on the sample image `assets/myownlena.png`.
 
 Every figure shows the same 300 × 400 crop of the cat's face, framed so
-that both eyes stay in view, and every image is one that
-`examples/canny.rs` saves in `output/` right after computing a stage.
+that both eyes stay in view. Every image is one that `examples/canny.rs`
+saves in `output/` right after computing a stage, except two panels of
+the last figure, which come from runs with other thresholds.
 
 ## 0. Pre-processing
 
@@ -96,7 +97,7 @@ In Canny's, a double threshold is used, subdividing pixels in `STRONG` (highest 
     <figcaption>Double threshold results. Strong pixels are white, weak pixels are gray.</figcaption>
 </figure>
 
-## 5. Hysteresis
+## 5. Hysteresis and edge linking
 
 In this last step, the pixel category is binarized based on their context: 
 a `WEAK` pixel is kept only when it is connected to a `STRONG` one, 
@@ -110,25 +111,40 @@ Every pixel without a strong neighbour becomes `NULL`, and what
 survives is the final edge map.
 
 <figure>
-    <img src="assets/crop-linked.png"
-         alt="The final edges of the crop after edge linking." />
-    <figcaption>Edge linking</figcaption>
+    <img src="assets/thresholds.png"
+         alt="The final edges of the crop for three pairs of thresholds. Lower thresholds keep more edges." />
+    <figcaption>Edge linking with low / high thresholds of 0.2 / 0.35
+    (left), 0.1 / 0.2 (centre) and 0.06 / 0.12 (right), the values the
+    example uses</figcaption>
 </figure>
 
-On the whole 960 × 1280 image, the pipeline whittles the pixels down
-as follows:
+The thresholds decide how much of the drawing survives. With the
+example's values, the whole 960 × 1280 image keeps the following
+pixels:
 
 | Stage | Pixels |
 |---|---:|
 | Total | 1,228,800 |
 | Non-zero after non-maximum suppression | 129,200 |
-| `STRONG` after thresholding | 15,833 |
-| `WEAK` after thresholding | 16,796 |
-| `STRONG` after edge linking | 19,541 |
+| `STRONG` after thresholding | 50,391 |
+| `WEAK` after thresholding | 33,393 |
+| `STRONG` after edge linking | 56,530 |
 
 Non-maximum suppression removes about nine pixels out of ten. Edge
-linking promotes 3,708 pixels to `STRONG`: 3,210 that were `WEAK` and
-498 that were `NULL`.
+linking promotes 6,139 pixels to `STRONG`: 5,735 that were `WEAK` and
+404 that were `NULL`.
+
+The three pairs of thresholds give these final counts:
+
+| Low / high threshold | Pixels after edge linking |
+|---|---:|
+| 0.2 / 0.35 | 19,541 |
+| 0.1 / 0.2 | 37,863 |
+| 0.06 / 0.12 | 56,530 |
+
+Only the high threshold changes the final image. Edge linking keeps
+every pixel next to a `STRONG` one, including one that the low
+threshold had set to `NULL`.
 
 ## Implementation overview
 

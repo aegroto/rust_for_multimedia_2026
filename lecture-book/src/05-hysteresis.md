@@ -10,7 +10,7 @@ at or above the high threshold to `STRONG`. Edge linking then promotes a
 pixel near a `STRONG` pixel, along the edge, to `STRONG`, and every other
 pixel becomes `NULL`.
 
-The Canny example uses 0.2 as the low threshold and 0.35 as the high one.
+The Canny example uses 0.06 as the low threshold and 0.12 as the high one.
 
 ## An enum for the three states
 
@@ -132,7 +132,7 @@ first `WEAK` pixel. The Canny example uses a `distance_range` of 5.
 
 The function does not check that a pixel is `WEAK` before it looks for a
 `STRONG` neighbour. A `NULL` pixel that has one becomes `STRONG` as well.
-On the test image, linking promotes 3,210 `WEAK` pixels and 498 `NULL`
+On the test image, linking promotes 5,735 `WEAK` pixels and 404 `NULL`
 pixels.
 
 ![After thresholding (left), strong pixels are white and weak pixels are

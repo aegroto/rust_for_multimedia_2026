@@ -21,6 +21,37 @@ introduction, a hand-written vector image that needs no regeneration.
 When the code changes, update the line numbers, the measured counts in
 `src/01-introduction.md` and `src/05-hysteresis.md`, and the figures.
 
+## Crops
+
+The introduction shows 300 × 400 crops of the full-size outputs, all
+taken at the same position:
+
+```bash
+cd output
+A=<repository>/lecture-book/src/assets
+T=$(mktemp -d)
+for p in gray:grayscale x_drog_response:drog-x y_drog_response:drog-y \
+         edges_magnitude:magnitude suppressed_edges_magnitude:nonmax \
+         thresholded_edges:thresholded; do
+    magick "${p%%:*}.png" -crop 300x400+325+496 +repage \
+        -strip -type Grayscale -depth 8 "$A/crop-${p##*:}.png"
+done
+magick linked_edges.png -crop 300x400+325+496 +repage "$T/linked.png"
+```
+
+`src/assets/thresholds.png` compares the final edges for three pairs of
+thresholds. Its last panel is the crop of `linked_edges.png`; the other
+two come from running the example again with `0.2, 0.35` and then
+`0.1, 0.2` in place of the thresholds in `examples/canny.rs`, cropping
+`output/linked_edges.png` as above after each run and keeping the crops
+as `strong-035.png` and `strong-020.png`:
+
+```bash
+magick strong-035.png strong-020.png "$T/linked.png" \
+    -tile 3x1 -geometry +4+4 -background '#444444' \
+    -strip -type Grayscale -depth 8 "$A/thresholds.png"
+```
+
 ## Regenerating the figures
 
 Run `cargo run --example canny` from the repository root, then:

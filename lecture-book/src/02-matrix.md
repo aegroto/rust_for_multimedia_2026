@@ -159,6 +159,20 @@ edges.values().iter().map(|edge| match edge {
 })
 ```
 
+<details class="impl-ref" open>
+<summary>Implementation reference</summary>
+
+[`Edge` in `src/edge.rs` L3–48][edge] has the constructor on L11–27 and
+`dir_norm` on L45–47; [`ThresholdedEdge`][thresholded] is in
+`src/edge.rs` L50–55, and the `match` above is in
+`save_thresholded_edges`, `examples/canny.rs` L108–126.
+
+
+[edge]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge.rs#L3-L48
+[thresholded]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge.rs#L50-L55
+
+</details>
+
 A fourth state added to the enum is reported by the compiler in this
 `match` and in every other one, not missed at run time. The thresholding
 and linking stages use the type.
@@ -190,7 +204,22 @@ does not need to know which kernel was requested. The `match` in
 `get_kernel` covers both variants; a third direction added to the enum
 would stop the compilation there until a kernel was wired to it.
 
-## Tuples where a struct would be ceremony
+<details class="impl-ref" open>
+<summary>Implementation reference</summary>
+
+[`SobelMode`][sobelmode] is in `src/sobel.rs` L3–15; [`kernel` in
+`src/drog.rs` L3–24][drog] returns the tuple of kernels, unpacked in
+`examples/canny.rs` L38. The direction tuple is unpacked in
+[`is_local_max`][localmax] L46 and in `has_strong_neighbour`,
+`src/edge_linking.rs` L42.
+
+[sobelmode]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/sobel.rs#L3-L15
+[drog]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/drog.rs#L3-L24
+[localmax]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/nonmax_suppression.rs#L43-L60
+
+</details>
+
+## Tuples: where a struct would be ceremony
 
 Not every grouping needs a named type. The two DroG kernels are built
 together and used one at a time, so `drog::kernel` returns them as a tuple,
@@ -205,37 +234,5 @@ direction as `(f32, f32)`, and the suppression and linking stages unpack it
 as `let (x_dir, y_dir) = edge.dir_norm();`. A tuple keeps related values
 together without a one-off struct, and the pattern in the `let` reads them
 apart.
-
-The element type of a `Matrix` says which stage the pixels are in, so a
-stage cannot receive the matrix of another.
-
-Behind each type there is one construct doing the work: private fields
-and a constructor hold the invariants of `Matrix` and `Edge`, a generic
-parameter with a `Copy` bound lets one container serve every stage
-without dynamic dispatch, and enums close the small sets of alternatives.
-`#[derive]` and hand-written traits split the trait implementations
-between what is automatic and what is not.
-
-<details class="impl-ref" open>
-<summary>Implementation reference</summary>
-
-[`Edge` in `src/edge.rs` L3–48][edge] has the constructor on L11–27 and
-`dir_norm` on L45–47; [`ThresholdedEdge`][thresholded] is in
-`src/edge.rs` L50–55, and the `match` above is in
-`save_thresholded_edges`, `examples/canny.rs` L108–126.
-
-[`SobelMode`][sobelmode] is in `src/sobel.rs` L3–15; [`kernel` in
-`src/drog.rs` L3–24][drog] returns the tuple of kernels, unpacked in
-`examples/canny.rs` L38. The direction tuple is unpacked in
-[`is_local_max`][localmax] L46 and in `has_strong_neighbour`,
-`src/edge_linking.rs` L42.
-
-[edge]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge.rs#L3-L48
-[thresholded]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/edge.rs#L50-L55
-[sobelmode]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/sobel.rs#L3-L15
-[drog]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/drog.rs#L3-L24
-[localmax]: https://github.com/aegroto/rust_for_multimedia_2026/blob/90b47fe57707c97de3c21b4e8254affbf342875e/src/nonmax_suppression.rs#L43-L60
-
-</details>
 
 Next: [Implementing the Derivative of Gaussian (DroG)](03-convolution-drog.md).

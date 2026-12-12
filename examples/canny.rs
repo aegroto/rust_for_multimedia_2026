@@ -46,7 +46,7 @@ fn main() {
     save_edges_magnitude("output/suppressed_edges_magnitude.png", suppressed_edges_matrix.clone());
 
     println!("Thresholding edges...");
-    let thresholded_edges = perform_hysteresis_thresholding(&suppressed_edges_matrix, 0.2, 0.35);
+    let thresholded_edges = perform_hysteresis_thresholding(&suppressed_edges_matrix, 0.06, 0.12);
     save_thresholded_edges("output/thresholded_edges.png", thresholded_edges.clone());
 
     println!("Linking edges...");
