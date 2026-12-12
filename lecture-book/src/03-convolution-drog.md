@@ -224,3 +224,5 @@ compares the old and the new pipeline across several sizes and
 deviations, on top of `separable_fused_matches_two_calls` from the
 previous section.
 </details>
+
+Next: [Rust in mainstream multimedia projects](04-rust-in-multimedia.md).
