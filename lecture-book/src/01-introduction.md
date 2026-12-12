@@ -1,4 +1,4 @@
-# The Canny pipeline in Rust
+# Canny edge detection: a practical image processing tool implemented in Rust
 
 An edge is a place where the intensity of an image changes abruptly: the
 outline of the cat, the rim of an eye, the seam of a fold. Canny's edge
@@ -9,9 +9,7 @@ It is still the point of reference of edge detection because it makes
 its quality criteria explicit: mark every real edge and nothing else,
 mark it exactly once, and mark it where the intensity actually changes.
 
-The sections below follow `assets/myownlena.png` (960 × 1280 pixels)
-through the pipeline. Step 0 prepares the input, and the five steps after
-it are the algorithm proper.
+The sections below shows the visual effect of the Canny's pipeline steps on the sample image `assets/myownlena.png`.
 
 Every figure shows the same 300 × 400 crop of the cat's face, framed so
 that both eyes stay in view, and every image is one that
@@ -19,35 +17,30 @@ that both eyes stay in view, and every image is one that
 
 ## 0. Pre-processing
 
-Canny's detector measures changes of intensity, not of color, and its
-convolutions compute their sums in floating point. The example
-therefore starts with a step that is not specific to Canny: any algorithm
-that works on intensity needs the same one.
+For a matter of simplicity, we will perform edge detection on a single channel.
+Therefore, we will transform the original RGB image to grayscale.
 
 The three RGB channels are averaged into one intensity value per pixel,
 and `normalize_image_matrix` divides by 255 to give a `Matrix<f32>` with
-values in [0, 1]. Converting that matrix back to an image changes
-nothing: this is the starting point that the five Canny steps receive.
+values in [0, 1].
 
 <figure>
     <img src="assets/crop-grayscale.png"
          alt="The crop after averaging the three RGB channels." />
-    <figcaption>Grayscale</figcaption>
+    <figcaption>Grayscale version of the sample image</figcaption>
 </figure>
 
-## 1. Smooth the image
+## 1. Smoothing
 
-A raw derivative would amplify the noise that every real image carries,
+A raw derivative filter (e.g. Sobel) may amplify the noise that every natural image carries,
 so the detector smooths the intensity with a Gaussian before
-differentiating. In this example the two operations are fused: a
-**derivative of Gaussian** (DroG) kernel, the derivative of that Gaussian,
-smooths the image and measures its change of intensity along one axis in
+differentiating. For Canny's detection, it is canonical to fuse the two operations in a
+single **Derivative of Gaussian** (DroG) kernel. 
+This kernel smooths the image and measures its change of intensity along one axis in
 a single convolution.
 
 The x kernel measures horizontal change and responds to vertical
-edges; the y kernel does the opposite. Each response below is bright on
-one side of an edge and black on the other, because the saturating cast
-in `denormalize_image_matrix` maps negative values to 0; the broad,
+edges; the y kernel does the opposite. The broad,
 clean bands, instead of specks of noise, are the effect of the
 smoothing.
 
@@ -61,10 +54,10 @@ smoothing.
 ## 2. Compute the gradient
 
 The two responses are the change of intensity along each axis; the
-gradient combines them into one vector per pixel. `Edge::new` does it:
-the normalized direction points across the edge toward the brighter
+gradient combines them into one vector per pixel. The two values are wrapped in an `Edge` data structure
+that normalizes direction points across the edge toward the brighter
 side, and the magnitude, computed with `f32::hypot`, says how sharp the
-change is. The figure below shows the magnitude.
+change is.
 
 <figure>
     <img src="assets/crop-magnitude.png"
@@ -74,11 +67,11 @@ change is. The figure below shows the magnitude.
 
 ## 3. Non-maximum suppression
 
-The magnitude alone cannot say where the edge is: the smoothing has
-widened every edge into a ridge several pixels wide. The gradient is
-perpendicular to the edge, so along the gradient direction the edge is
-the crest of the ridge, and non-maximum suppression keeps only that
-crest.
+The magnitude output is noisy, as multiple neighbouring pixels may have similar intensities.
+This may cause the shape of each edge to be irregular and thick, while we expect edges to be thin.
+For this reason, a process called non-maximum suppression is applied.
+Each pixel is grouped with its neighbours in its gradient direction and only the highest 
+highest intensity is kept, the remaining are zeroed.
 
 A pixel survives when no pixel along that direction, up to a distance
 of 5, has a greater magnitude. The bands collapse to ridges one pixel
@@ -92,36 +85,29 @@ wide.
 
 ## 4. Double threshold
 
-A single cutoff forces a compromise — set it high and the edges break
-into fragments, set it low and noise survives — so the detector splits
-the difference: at least 0.35 is surely an edge (`STRONG`), below 0.2
-is discarded (`NULL`), and the band in between is kept as a candidate
-(`WEAK`). In the figure strong pixels are white and weak pixels are
-gray.
+At this point, the magnitude values should be cast to a set of discrete flags 
+that express where a pixel is part of an edge or not.
+In Canny's, a double threshold is used, subdividing pixels in `STRONG` (highest intensities), 
+`WEAK` (mid intensities, still valuable candidates) and `NONE` (lowest or zero intensities, excluded from the edge search).
 
 <figure>
     <img src="assets/crop-thresholded.png"
          alt="The crop after the two thresholds. Strong pixels are white, weak pixels are gray." />
-    <figcaption>Double threshold</figcaption>
+    <figcaption>Double threshold results. Strong pixels are white, weak pixels are gray.</figcaption>
 </figure>
 
 ## 5. Hysteresis
 
-The last step decides the candidates by their context: a weak pixel is
-kept only when it is connected to a strong one, so that a faint
-stretch of a real edge survives while an isolated fleck of noise does
-not.
+In this last step, the pixel category is binarized based on their context: 
+a `WEAK` pixel is kept only when it is connected to a `STRONG` one, 
+such that isolated noise does not participate in forming the edges.
 
-Edge linking searches along the direction of the edge itself,
-perpendicular to the gradient, for a `STRONG` pixel within a distance
+Then, edge linking searches along the direction of the edge itself,
+perpendicular to the gradient, for each `STRONG` pixel within a distance
 of 5.
 
-A candidate connected to a strong one belongs to the same edge and is
-promoted, and so is a `NULL` pixel, because the function never checks
-that a pixel is `WEAK` first.
-
 Every pixel without a strong neighbour becomes `NULL`, and what
-survives is the final result of the pipeline.
+survives is the final edge map.
 
 <figure>
     <img src="assets/crop-linked.png"
