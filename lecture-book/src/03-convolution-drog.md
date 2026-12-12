@@ -224,5 +224,3 @@ compares the old and the new pipeline across several sizes and
 deviations, on top of `separable_fused_matches_two_calls` from the
 previous section.
 </details>
-
-Next: [The gradient: `Edge` and non-maximum suppression](04-edge-nonmax.md).

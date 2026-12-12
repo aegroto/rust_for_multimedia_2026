@@ -109,7 +109,7 @@ style: when a rule here leaves room for doubt, write like that page.
 - Every measured value comes from an actual run on the test image
   `assets/myownlena.png`. Re-measure before changing one.
 - When the code changes, update the line numbers, the measured counts in
-  `src/01-introduction.md` and `src/05-hysteresis.md`, and the figures, as
+  `src/01-introduction.md`, and the figures, as
   described in `lecture-book/README.md`.
 
 ## Building
